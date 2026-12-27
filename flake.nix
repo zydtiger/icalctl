@@ -19,6 +19,9 @@
           src = ./.;
           # Dependencies come from Cargo.lock, so there is no vendor hash to maintain.
           cargoLock.lockFile = ./Cargo.lock;
+          # nixpkgs sets AWS_LC_SYS_USE_SYSTEM=1, so aws-lc-sys (via ureq -> rustls) links system AWS-LC.
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.aws-lc ];
           # The commit this flake was built from, embedded only for the version report.
           ICALCTL_GIT_COMMIT = self.rev or self.dirtyRev or "unknown";
 
