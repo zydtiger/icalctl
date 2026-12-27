@@ -1,7 +1,7 @@
 {
   description = "Apple Calendar and Reminders CLI backed by EventKit";
 
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
 
   outputs =
     { self, nixpkgs }:
