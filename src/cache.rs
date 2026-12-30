@@ -211,16 +211,28 @@ fn cache_file_path(file_name: &str) -> Result<PathBuf> {
     Ok(cache_directory()?.join(file_name))
 }
 
-pub(crate) fn cache_directory() -> Result<PathBuf> {
-    if let Some(xdg_cache_home) = std::env::var_os("XDG_CACHE_HOME") {
-        return Ok(PathBuf::from(xdg_cache_home).join("icalctl"));
+fn default_cache_directory(
+    xdg_cache_home: Option<&std::ffi::OsStr>,
+    home: Option<&std::ffi::OsStr>,
+) -> Result<PathBuf> {
+    if let Some(xdg) = xdg_cache_home.filter(|value| !value.is_empty()) {
+        let path = PathBuf::from(xdg);
+        if path.is_absolute() {
+            return Ok(path.join("icalctl"));
+        }
     }
 
-    let home = std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME is not set"))?;
-    Ok(PathBuf::from(home)
-        .join("Library")
-        .join("Caches")
-        .join("icalctl"))
+    let home = home
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| anyhow!("HOME is not set"))?;
+    Ok(PathBuf::from(home).join(".cache").join("icalctl"))
+}
+
+pub(crate) fn cache_directory() -> Result<PathBuf> {
+    default_cache_directory(
+        std::env::var_os("XDG_CACHE_HOME").as_deref(),
+        std::env::var_os("HOME").as_deref(),
+    )
 }
 
 #[cfg(test)]
@@ -272,5 +284,47 @@ mod tests {
             reminder_cache_path().unwrap().file_name().unwrap(),
             "last-reminders.json"
         );
+    }
+
+    #[test]
+    fn default_cache_directory_uses_xdg_cache_home_when_set() {
+        use std::ffi::OsStr;
+
+        let path =
+            default_cache_directory(Some(OsStr::new("/tmp/custom-xdg-cache")), None).unwrap();
+        assert_eq!(path, PathBuf::from("/tmp/custom-xdg-cache/icalctl"));
+
+        let with_home = default_cache_directory(
+            Some(OsStr::new("/tmp/custom-xdg-cache")),
+            Some(OsStr::new("/Users/example")),
+        )
+        .unwrap();
+        assert_eq!(with_home, PathBuf::from("/tmp/custom-xdg-cache/icalctl"));
+    }
+
+    #[test]
+    fn default_cache_directory_falls_back_to_dot_cache_when_xdg_unset_or_empty() {
+        use std::ffi::OsStr;
+
+        let home = Some(OsStr::new("/Users/example"));
+        let expected = PathBuf::from("/Users/example/.cache/icalctl");
+
+        assert_eq!(default_cache_directory(None, home).unwrap(), expected);
+        assert_eq!(
+            default_cache_directory(Some(OsStr::new("")), home).unwrap(),
+            expected
+        );
+        assert_eq!(
+            default_cache_directory(Some(OsStr::new("relative/xdg")), home).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn default_cache_directory_errors_when_home_unset_or_empty_and_no_xdg() {
+        use std::ffi::OsStr;
+
+        assert!(default_cache_directory(None, None).is_err());
+        assert!(default_cache_directory(None, Some(OsStr::new(""))).is_err());
     }
 }

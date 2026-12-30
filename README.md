@@ -714,10 +714,10 @@ or API-key CLI flag. Normalized entries, backoff, and the monthly result-set
 ledger live at:
 
 ```text
-~/Library/Caches/icalctl/flightaware/
+~/.cache/icalctl/flightaware/
 ```
 
-`XDG_CACHE_HOME` overrides the macOS cache root when it is set. The API key and
+`XDG_CACHE_HOME` overrides the cache root when it is set to an absolute path. The API key and
 raw FlightAware payloads are never stored in this cache or returned to the
 browser.
 
@@ -1090,10 +1090,10 @@ The cache is only a convenience mapping from row number to EventKit id. Calendar
 data remains in Apple Calendar. The cache file is written to:
 
 ```text
-~/Library/Caches/icalctl/last-events.json
+~/.cache/icalctl/last-events.json
 ```
 
-or, when `XDG_CACHE_HOME` is set:
+or, when `XDG_CACHE_HOME` is set to an absolute path:
 
 ```text
 $XDG_CACHE_HOME/icalctl/last-events.json
@@ -1103,7 +1103,7 @@ Reminder list/search rows use a different file so event rows can never resolve
 as reminders (or vice versa):
 
 ```text
-~/Library/Caches/icalctl/last-reminders.json
+~/.cache/icalctl/last-reminders.json
 ```
 
 or `$XDG_CACHE_HOME/icalctl/last-reminders.json`.

@@ -779,8 +779,9 @@ never ask for or pass an API
 key on the command line. Missing keys, provider failures, ambiguous matches,
 backoff, or quota exhaustion leave Calendar-only legs with warnings. Normalized
 provider cache and usage state normally live under
-`~/Library/Caches/icalctl/flightaware/` (`XDG_CACHE_HOME` overrides the cache
-root). The key and raw provider responses must never be surfaced or persisted.
+`~/.cache/icalctl/flightaware/` (`XDG_CACHE_HOME` overrides the cache root when
+set to an absolute path). The key and raw provider responses must never be
+surfaced or persisted.
 
 Map/globe switching reuses the current response. The default basemap is
 OpenFreeMap's Bright street style. `travel.map.style_url` is sent to the local
@@ -888,10 +889,10 @@ icalctl search "meeting" --from 2026-07-07 --to 2026-07-14
 The cache is stored at:
 
 ```text
-~/Library/Caches/icalctl/last-events.json
+~/.cache/icalctl/last-events.json
 ```
 
-or, if `XDG_CACHE_HOME` is set:
+or, if `XDG_CACHE_HOME` is set to an absolute path:
 
 ```text
 $XDG_CACHE_HOME/icalctl/last-events.json
@@ -902,7 +903,7 @@ The cache stores only the most recent event rows needed to resolve row numbers f
 Reminder rows are stored separately at:
 
 ```text
-~/Library/Caches/icalctl/last-reminders.json
+~/.cache/icalctl/last-reminders.json
 ```
 
 or `$XDG_CACHE_HOME/icalctl/last-reminders.json`. Only `reminders list` and
