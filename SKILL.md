@@ -352,7 +352,9 @@ documented schema-generation-1 contract.
 
 ### `config`
 
-Persistent configuration lives at `~/.icalctl/config.toml`. Initialize,
+Persistent configuration lives at `$XDG_CONFIG_HOME/icalctl/config.toml` when
+`XDG_CONFIG_HOME` is set to an absolute path, or `~/.config/icalctl/config.toml`
+otherwise. Initialize,
 inspect, validate, or edit it with:
 
 ```sh
@@ -771,7 +773,9 @@ current instant for the configured upcoming window. The page's date controls
 use inclusive date-only bounds and allow at most 366 days.
 
 FlightAware is optional and fail-open. It uses only
-`flightaware.api_key` from `~/.icalctl/config.toml`; never ask for or pass an API
+`flightaware.api_key` from the `icalctl` config file
+(`$XDG_CONFIG_HOME/icalctl/config.toml` or `~/.config/icalctl/config.toml`);
+never ask for or pass an API
 key on the command line. Missing keys, provider failures, ambiguous matches,
 backoff, or quota exhaustion leave Calendar-only legs with warnings. Normalized
 provider cache and usage state normally live under

@@ -65,7 +65,13 @@ icalctl --version
 Persistent configuration is stored at:
 
 ```text
-~/.icalctl/config.toml
+~/.config/icalctl/config.toml
+```
+
+or, when `XDG_CONFIG_HOME` is set to an absolute path:
+
+```text
+$XDG_CONFIG_HOME/icalctl/config.toml
 ```
 
 Create the documented configuration file, inspect it with secrets redacted,

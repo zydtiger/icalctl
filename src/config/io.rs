@@ -38,6 +38,26 @@ pub(crate) fn with_test_config_contents<T>(
     result
 }
 
+pub(super) fn default_config_path(
+    xdg_config_home: Option<&std::ffi::OsStr>,
+    home: Option<&std::ffi::OsStr>,
+) -> Result<PathBuf> {
+    if let Some(xdg) = xdg_config_home.filter(|value| !value.is_empty()) {
+        let path = PathBuf::from(xdg);
+        if path.is_absolute() {
+            return Ok(path.join("icalctl").join("config.toml"));
+        }
+    }
+
+    let home = home
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| anyhow!("HOME is not set"))?;
+    Ok(PathBuf::from(home)
+        .join(".config")
+        .join("icalctl")
+        .join("config.toml"))
+}
+
 pub(super) fn config_path() -> Result<PathBuf> {
     #[cfg(test)]
     if let Some(path) = TEST_CONFIG_PATH.with(|path| path.borrow().clone()) {
@@ -50,9 +70,10 @@ pub(super) fn config_path() -> Result<PathBuf> {
         .join("config.toml"));
 
     #[cfg(not(test))]
-    let home = std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME is not set"))?;
-    #[cfg(not(test))]
-    Ok(PathBuf::from(home).join(".icalctl").join("config.toml"))
+    default_config_path(
+        std::env::var_os("XDG_CONFIG_HOME").as_deref(),
+        std::env::var_os("HOME").as_deref(),
+    )
 }
 
 pub(super) fn load_from(path: &Path) -> Result<Config> {
@@ -193,7 +214,8 @@ pub(super) fn write_secure(path: &Path, contents: &[u8]) -> Result<()> {
     if parent.exists() {
         validate_existing_directory(parent)?;
     } else {
-        fs::create_dir(parent).with_context(|| format!("failed to create {}", parent.display()))?;
+        fs::create_dir_all(parent)
+            .with_context(|| format!("failed to create {}", parent.display()))?;
         #[cfg(unix)]
         fs::set_permissions(parent, fs::Permissions::from_mode(0o700))
             .with_context(|| format!("failed to secure {}", parent.display()))?;

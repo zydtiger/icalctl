@@ -177,3 +177,68 @@ fn parse_errors_do_not_echo_secret_source_lines() {
     assert!(!error.contains("super-secret"));
     fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn default_config_path_uses_xdg_config_home_when_set() {
+    use std::ffi::OsStr;
+
+    let path = default_config_path(Some(OsStr::new("/tmp/custom-xdg")), None).unwrap();
+    assert_eq!(path, PathBuf::from("/tmp/custom-xdg/icalctl/config.toml"));
+
+    let with_home = default_config_path(
+        Some(OsStr::new("/tmp/custom-xdg")),
+        Some(OsStr::new("/Users/example")),
+    )
+    .unwrap();
+    assert_eq!(
+        with_home,
+        PathBuf::from("/tmp/custom-xdg/icalctl/config.toml")
+    );
+}
+
+#[test]
+fn default_config_path_falls_back_to_dot_config_when_xdg_unset_or_empty() {
+    use std::ffi::OsStr;
+
+    let home = Some(OsStr::new("/Users/example"));
+    let expected = PathBuf::from("/Users/example/.config/icalctl/config.toml");
+
+    assert_eq!(default_config_path(None, home).unwrap(), expected);
+    assert_eq!(
+        default_config_path(Some(OsStr::new("")), home).unwrap(),
+        expected
+    );
+    assert_eq!(
+        default_config_path(Some(OsStr::new("relative/xdg")), home).unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn default_config_path_errors_when_home_unset_and_no_xdg() {
+    assert!(default_config_path(None, None).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn write_secure_creates_nested_parent_directories_with_private_permissions() {
+    let root = std::env::temp_dir().join(format!(
+        "icalctl-config-nested-{}-{}",
+        std::process::id(),
+        std::thread::current().name().unwrap_or("test")
+    ));
+    let _ = fs::remove_dir_all(&root);
+    let path = root.join("xdg").join("icalctl").join("config.toml");
+
+    write_secure(&path, SAMPLE_CONFIG.as_bytes()).unwrap();
+
+    let dir_mode = fs::metadata(path.parent().unwrap())
+        .unwrap()
+        .permissions()
+        .mode()
+        & 0o777;
+    let file_mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(dir_mode, 0o700);
+    assert_eq!(file_mode, 0o600);
+    fs::remove_dir_all(&root).unwrap();
+}
